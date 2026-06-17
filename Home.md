@@ -108,6 +108,10 @@ const rows = await prisma.sensorReading.timeBucket({
 
 Next: [Setup](Setup) for the full install/migration flow, or jump to [timeBucket queries](timeBucket-Queries).
 
+## Examples
+
+- **NestJS** — a runnable app wiring hypertables, continuous aggregates and `timeBucket` queries end to end: [prisma-extension-timescaledb-nestjs-example](https://github.com/Krister-Johansson/prisma-extension-timescaledb-nestjs-example).
+
 ---
 
 MIT © Krister Johansson
