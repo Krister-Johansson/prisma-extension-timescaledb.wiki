@@ -2,7 +2,7 @@
 
 The `aggregate` map in [`timeBucket`](timeBucket-Queries) takes `resultName: { fn: "column", …options }`. Aggregate columns are checked against the model's scalar fields **at compile time** (avg/sum/min/max and the numeric hyperfunctions require numeric columns), and each aggregate's result type is inferred.
 
-**Supported:** `avg`, `sum`, `min`, `max`, `count`, `stddev`, `stddevPop`, `variance`, `varPop`, `histogram`, `percentile`, `rate`, `delta`, `timeWeightedAverage`, `candlestick`, `first`, `last`.
+**Supported:** `avg`, `sum`, `min`, `max`, `count`, `stddev`, `stddevPop`, `variance`, `varPop`, `histogram`, `percentile`, `rate`, `delta`, `timeWeightedAverage`, `candlestick`, `stats`, `first`, `last`.
 
 ## Standard aggregates
 
@@ -56,7 +56,7 @@ The result-row type follows `as`, and disallowed combinations (`avg` + `bigint`,
 
 ## Toolkit hyperfunctions
 
-`percentile`, `rate`, `delta`, `timeWeightedAverage`, and `candlestick` take no `as` / `fill` and **require the `timescaledb_toolkit` extension** — present on Tiger Cloud and the `timescale/timescaledb-ha` image, but **not** in the slim `timescaledb` image.
+`percentile`, `rate`, `delta`, `timeWeightedAverage`, `candlestick`, and `stats` take no `as` / `fill` and **require the `timescaledb_toolkit` extension** — present on Tiger Cloud and the `timescale/timescaledb-ha` image, but **not** in the slim `timescaledb` image.
 
 ```ts
 aggregate: {
@@ -83,4 +83,18 @@ const candles = await prisma.trade.timeBucket({
   aggregate: { ohlc: { candlestick: "price", volume: "volume" } },
 });
 // candles[i].ohlc -> { open, high, low, close, vwap }
+```
+
+### stats (1-D summary)
+
+`stats` returns the Toolkit `stats_agg` 1-D statistical summary as a single **object** per bucket — `{ average, sum, numVals, stddev, variance, skewness, kurtosis }`. Note that, unlike the standalone `stddev` / `variance` ops (which are **sample** statistics), the `stddev` and `variance` here are **population** (the Toolkit default) — equivalent to `stddevPop` / `varPop`. `skewness` and `kurtosis` have no other path in the package, and `stats_agg` rolls up in continuous aggregates. Not combinable with `gapfill`.
+
+```ts
+const [row] = await prisma.sensorReading.timeBucket({
+  bucket: "1 hour",
+  range: { start, end },
+  groupBy: ["deviceId"],
+  aggregate: { temp: { stats: "temperature" } },
+});
+// row.temp -> { average, sum, numVals, stddev, variance, skewness, kurtosis }
 ```
