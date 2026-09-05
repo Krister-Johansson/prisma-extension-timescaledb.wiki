@@ -80,3 +80,25 @@ await prisma.sensorReading.createMany({
 > **Tiger Cloud caveat (honest limitation):** Tiger Cloud rejects Prisma's auto-created shadow-database name, so a dedicated `shadowDatabaseUrl` is **mandatory** there. This package can't fully paper over that restriction.
 
 A ready-made local setup (`docker-compose.yml` + an init script that creates the `shadow` database) ships in the repo.
+
+### Turn TimescaleDB telemetry off on the shadow database
+
+Do this once, after you create the shadow database. `shadow` is the database name from your `shadowDatabaseUrl`; the repo's `docker/init-shadow-db.sql` already does it for the local setup:
+
+```sql
+ALTER DATABASE shadow SET timescaledb.telemetry_level = 'off';
+```
+
+In CI you can set it for the whole server instead by starting the container with `-c timescaledb.telemetry_level=off`.
+
+Without it, `migrate dev` can fail intermittently when the schema declares a continuous aggregate:
+
+```
+Error: P3016
+The fallback method for database resets failed, meaning Migrate could not clean up the database entirely. Original error:
+ERROR: cannot drop continuous aggregate using DROP VIEW
+```
+
+What happens: Prisma resets a user-provided shadow database with `DROP SCHEMA "public" CASCADE` before each of the three shadow uses inside one `migrate dev`. When the extension lives in `public` (the default on the TimescaleDB images) that also drops the extension and stops the shadow's TimescaleDB scheduler. The first migration re-creates the extension, the scheduler restarts, and its first act is the telemetry job, which builds its report in one transaction while holding locks on the extension catalog. A reset that arrives in that window deadlocks. Prisma discards the deadlock error and falls back to dropping every view one by one with `DROP VIEW`, and TimescaleDB rejects that on a continuous aggregate. With telemetry off the job takes no locks, so the deadlock cannot form.
+
+Dropping the aggregates from the shadow yourself before `migrate dev` does not cover this. It only removes what the previous command left behind; the migrations re-create the aggregate inside the command, and the later resets of that same command still see it.
