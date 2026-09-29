@@ -48,14 +48,14 @@ See [`$timescale` management](Management) for adding/removing the refresh policy
 - Set `materializedOnly: false` for **real-time aggregation**: the view combines materialized data with not-yet-materialized recent rows from the source.
 - Flipping the flag later is an `ALTER MATERIALIZED VIEW` on the live view; the materialized data stays.
 
-## Changing a continuous aggregate later
-
-A change to the view's definition (its bucket, columns or aggregates) is emitted as a drop and recreate in the next objects migration, together with every aggregate built on top of it. The materialized data is discarded and refills on the next refresh, but only from rows the source still holds: when the source hypertable has a [retention policy](Retention-and-Compression), buckets older than its window are gone for good. The generator prints a warning naming the retention interval in that case, and the migration carries the same warning as a comment. A changed refresh policy alone is removed and re-added without touching the view.
-
 ```prisma
 /// @timescale.continuousAggregate(source: "SensorReading", bucket: "1 hour", timeColumn: "time", materializedOnly: false)
 view SensorHourly { … }
 ```
+
+## Changing a continuous aggregate later
+
+A change to the view's definition (its bucket, columns or aggregates) is emitted as a drop and recreate in the next objects migration, together with every aggregate built on top of it. The materialized data is discarded and refills on the next refresh, but only from rows the source still holds: when the source hypertable has a [retention policy](Retention-and-Compression), buckets older than its window are gone for good. The generator prints a warning naming the retention interval in that case, and the migration carries the same warning as a comment. A changed refresh policy alone is removed and re-added without touching the view.
 
 ## Hierarchical continuous aggregates
 

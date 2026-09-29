@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- **Prisma 7** (`prisma` and `@prisma/client` `>=7.0.0`). This release targets Prisma 7 only; the generator reads the installed `prisma` version and stops with a message naming both versions under any other major, while the client extension keeps working from a [manual config](Without-the-Generator). Prisma 7 in turn needs **Node 20.19, 22.12 or 24 and newer**, and the package's types need **TypeScript 5.4 or newer**.
+- **Prisma 7** (`prisma` and `@prisma/client` `>=7.0.0`). This release targets Prisma 7 only; the generator reads the installed `prisma` version and stops with a message naming both versions under any other major (when it can find the installed `prisma` package; otherwise it warns), while the client extension keeps working from a [manual config](Without-the-Generator). Prisma 7 in turn needs **Node 20.19, 22.12 or 24 and newer**, and the package's types need **TypeScript 5.4 or newer**.
 - The quick start uses the `prisma-client` generator. The runtime imports only `@prisma/client/extension`, so it also loads under the deprecated `prisma-client-js` generator, but only `prisma-client` is tested.
 - **TimescaleDB-capable PostgreSQL** for both your database and the Prisma **shadow database** (see [Shadow database](#shadow-database) below). Locally, the [`timescale/timescaledb`](https://hub.docker.com/r/timescale/timescaledb) image works. [Compression](Retention-and-Compression) additionally needs **TimescaleDB ≥ 2.18** (the columnstore API), and the [Toolkit hyperfunctions](Aggregates-and-Hyperfunctions) need the `timescaledb_toolkit` extension (the `timescale/timescaledb-ha` image, or Tiger Cloud).
 - A Prisma **driver adapter** at runtime (e.g. `@prisma/adapter-pg`).
@@ -61,7 +61,7 @@ The objects migrations are append-only. When the annotated objects change, `pris
 
 ### Where the registry goes
 
-The generator emits the typed registry as one `index.ts` file in `output`, which Prisma resolves relative to the schema file. That directory must be part of the TypeScript program that compiles your app (inside `rootDir` and matched by `include`): with `prisma/schema.prisma` and `rootDir: "src"`, write `output = "../src/timescale"`. Under `moduleResolution: NodeNext` the `./timescale/index.js` import resolves to that `.ts` file; there is no `.js` on disk, so a setup without a compile step fails with a not-found error.
+The generator emits the typed registry as one `index.ts` file in `output`, which Prisma resolves relative to the schema file. That directory must be part of the TypeScript program that compiles your app (inside `rootDir` and matched by `include`): with `prisma/schema.prisma` and `rootDir: "src"`, write `output = "../src/timescale"`. Under `moduleResolution: NodeNext` the `./timescale/index.js` import resolves to that `.ts` file; there is no `.js` on disk, so running it with plain `node` (no compile step and no TypeScript loader such as tsx) fails with a not-found error.
 
 ### A globally installed `prisma`
 

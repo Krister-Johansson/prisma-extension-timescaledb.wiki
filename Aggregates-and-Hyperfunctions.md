@@ -52,7 +52,7 @@ aggregate: {
 - `as: "string"` → Postgres `::text`, an exact decimal `string` (JSON-safe). Not available on `count`.
 - `as: "number"` (default) → JS `number`.
 
-`Decimal` and `BigInt` columns are valid targets for every numeric aggregate. `sum`/`avg` still cast to double precision by default, so use `as: "string"` to keep a `Decimal` source exact and `as: "bigint"` for a `BigInt` source (`::bigint` on a `Decimal` rounds). `min`/`max` are not cast and come back in the column's own type: a `Prisma.Decimal` for a `Decimal` column, a `bigint` for a `BigInt` column. The `stats` and `candlestick` summaries return the number `NaN` (never the string `"NaN"`) where a moment is undefined, such as the spread of a one-sample bucket.
+`Decimal` and `BigInt` columns are valid targets for every numeric aggregate. `sum`/`avg` still cast to double precision by default, so use `as: "string"` to keep a `Decimal` source exact, and `as: "bigint"` on `sum` for a `BigInt` source (`::bigint` on a `Decimal` rounds; `avg` has no bigint form). `min`/`max` are not cast and come back in the column's own type: a `Prisma.Decimal` for a `Decimal` column, a `bigint` for a `BigInt` column. The `stats` and `candlestick` summaries return the number `NaN` (never the string `"NaN"`) where a moment is undefined, such as the spread of a one-sample bucket.
 
 The result-row type follows `as`, and disallowed combinations (`avg` + `bigint`, `count` + `string`) are compile errors.
 

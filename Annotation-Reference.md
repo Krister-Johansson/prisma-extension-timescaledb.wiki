@@ -22,7 +22,7 @@ The `Interval` type is a typo guard and the runtime validator is the authority: 
 
 ## What the generator rejects
 
-Each of these used to pass `prisma generate` and fail inside a migration at `migrate deploy`; they now stop at generate time with the model or view named:
+The generator rejects these at generate time and names the model or view:
 
 - an annotation declared twice on one model or field, or an argument key given twice (`column: "a", column: "time"`);
 - a `@@map`, `@map` or `@@schema` name that is not a plain identifier (letters, digits and underscores, starting with a letter or underscore);

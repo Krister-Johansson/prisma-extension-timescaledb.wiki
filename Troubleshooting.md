@@ -12,13 +12,13 @@
 | Chunk skipping has no effect | The `timescaledb.enable_chunk_skipping` GUC must be on **at query time**, and range stats only exist on **compressed** chunks — see [Hypertables → Chunk skipping](Hypertables#chunk-skipping). |
 | `cannot create continuous aggregate with incompatible bucket width` | A [hierarchical cagg](Continuous-Aggregates#hierarchical-continuous-aggregates)'s outer `bucket` must be a whole multiple of the inner's. |
 | `prisma-extension-timescaledb: command not found` from `prisma generate` | A globally installed `prisma` cannot see `node_modules/.bin`. Run `npx prisma generate`, or point the provider at the file: see [Setup](Setup#a-globally-installed-prisma). |
-| `prisma X is installed, but this release of the generator supports Prisma 7.x only` | The generator reads an internal Prisma API and refuses another major. Install a release that supports your Prisma, or pin `prisma` to 7.x; the client extension keeps working from a [manual config](Without-the-Generator). |
+| `prisma X is installed, but this release of the generator supports Prisma 7.x only` | The generator reads an internal Prisma API and refuses another major. On Prisma 6, upgrade `prisma` and `@prisma/client` to 7.x. On a newer major, install a release that supports it or pin `prisma` to 7.x; the client extension keeps working from a [manual config](Without-the-Generator). |
 | `99999999999999_timescaledb_objects_v000N is missing from ...` (warning) | You deleted the newest objects migration; the generator rebuilds it under the next version number. If it had already been applied somewhere, its changed continuous aggregates are dropped and recreated a second time there. |
 | `... is missing and the state file does not record the state before it` | The state file predates the field that makes a rebuild possible. Restore the folder from version control, or delete the state file to re-assert the full state as a new version. |
 | `state file was written by a newer prisma-extension-timescaledb` | Another developer generated with a newer release. Upgrade the package; the file is never rewritten in an older format. |
 | `the time column changed` / `the space partition column changed` / `the space dimension ... was removed` | TimescaleDB cannot apply that to a live hypertable. Revert, or declare the new layout on a new model, copy the data across, and drop the old model: see [Hypertables](Hypertables#changing-a-hypertable-later). |
 | `timeBucket` windows or `nextStart` land hours off | The session time zone is not UTC. `@prisma/adapter-pg` assumes UTC; pin it: see [Setup](Setup#keep-the-database-session-in-utc). |
-| `stddev`, `skewness` or `kurtosis` is `NaN` | A bucket with one sample has no spread. They come back as the number `NaN`, never the string `"NaN"`. |
+| A `stats` field (`stddev`, `skewness`, `kurtosis`) is `NaN` | A bucket with one sample has no spread. The `stats` and `candlestick` fields come back as the number `NaN`, never the string `"NaN"`. |
 
 ## Limitations
 
