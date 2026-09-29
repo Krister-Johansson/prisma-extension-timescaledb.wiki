@@ -106,3 +106,8 @@ const rows = await prisma.sensorReading.timeBucket({
 
 - `timezone` requires a **`timestamptz` time column** (`@db.Timestamptz`) — calendar bucketing is undefined for a tz-naive column; without it, `time_bucket` aligns to UTC.
 - `origin` (a `Date`) and `offset` (an interval) shift bucket boundaries. `origin` + `offset` together require a `timezone`, and none of `timezone` / `origin` / `offset` combine with `gapfill` yet.
+- Every `Date` in `range`, `where` and `origin` is bound as the exact instant it holds, with an explicit UTC offset. The `bucket` values in the result come back through the Prisma adapter, which assumes a UTC session; see [Setup](Setup#keep-the-database-session-in-utc).
+
+## Scalar values in `where`
+
+A `where` value can be a `Date`, `string`, `number`, `boolean`, `bigint`, a `Prisma.Decimal` (bound as its exact decimal text) or a `Uint8Array` for a `Bytes` column, in shorthand form, under an operator (`gte`, `in`, ...) or in a list.

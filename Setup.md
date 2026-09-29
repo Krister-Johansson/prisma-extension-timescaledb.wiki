@@ -2,7 +2,8 @@
 
 ## Requirements
 
-- **Prisma 7** (`prisma` and `@prisma/client` `>=7.0.0`). This release targets Prisma 7 only — it relies on the v7 `prisma.config.ts` + `prisma-client` generator model.
+- **Prisma 7** (`prisma` and `@prisma/client` `>=7.0.0`). This release targets Prisma 7 only; the generator reads the installed `prisma` version and stops with a message naming both versions under any other major, while the client extension keeps working from a [manual config](Without-the-Generator). Prisma 7 in turn needs **Node 20.19, 22.12 or 24 and newer**, and the package's types need **TypeScript 5.4 or newer**.
+- The quick start uses the `prisma-client` generator. The runtime imports only `@prisma/client/extension`, so it also loads under the deprecated `prisma-client-js` generator, but only `prisma-client` is tested.
 - **TimescaleDB-capable PostgreSQL** for both your database and the Prisma **shadow database** (see [Shadow database](#shadow-database) below). Locally, the [`timescale/timescaledb`](https://hub.docker.com/r/timescale/timescaledb) image works. [Compression](Retention-and-Compression) additionally needs **TimescaleDB ≥ 2.18** (the columnstore API), and the [Toolkit hyperfunctions](Aggregates-and-Hyperfunctions) need the `timescaledb_toolkit` extension (the `timescale/timescaledb-ha` image, or Tiger Cloud).
 - A Prisma **driver adapter** at runtime (e.g. `@prisma/adapter-pg`).
 
@@ -49,14 +50,37 @@ npx prisma generate                                # 2. our generator writes the
 npx prisma migrate deploy                          # 3. apply all migrations
 ```
 
-The generator writes two **fixed-name** migrations that bracket your own, so ordering and idempotency are guaranteed:
+The generator writes migrations whose names bracket your own, so ordering and idempotency are guaranteed:
 
 | Migration | Sorts | Contents |
 | --- | --- | --- |
-| `00000000000000_timescaledb_extension/` | **first** | `CREATE EXTENSION IF NOT EXISTS timescaledb` — before any table DDL |
-| `99999999999999_timescaledb_objects/` | **last** | `create_hypertable(...)` + continuous aggregates — after Prisma's `CREATE TABLE`s |
+| `00000000000000_timescaledb_extension/` | **first** | `CREATE EXTENSION IF NOT EXISTS timescaledb`, before any table DDL |
+| `99999999999999_timescaledb_objects_v0001/`, `_v0002/`, ... | **last** | `create_hypertable(...)`, policies and continuous aggregates, after Prisma's `CREATE TABLE`s |
 
-All emitted SQL is idempotent (`IF NOT EXISTS`, `if_not_exists => TRUE`), so `prisma migrate reset` replays it from scratch with zero errors and zero manual steps.
+The objects migrations are append-only. When the annotated objects change, `prisma generate` writes the next version instead of rewriting an applied one; each version re-asserts the full state with idempotent, existence-guarded SQL and removes what disappeared, so a full `prisma migrate reset` replay converges on the current schema. Regenerating an unchanged schema writes nothing. The generator keeps its state in `migrations/.prisma-extension-timescaledb.json`; commit that file with your migrations. Delete the newest objects migration before deploying it and the next `generate` rebuilds it under the next version number. A state file written by a newer release of the package stops the generator with a message to upgrade rather than being rewritten.
+
+### Where the registry goes
+
+The generator emits the typed registry as one `index.ts` file in `output`, which Prisma resolves relative to the schema file. That directory must be part of the TypeScript program that compiles your app (inside `rootDir` and matched by `include`): with `prisma/schema.prisma` and `rootDir: "src"`, write `output = "../src/timescale"`. Under `moduleResolution: NodeNext` the `./timescale/index.js` import resolves to that `.ts` file; there is no `.js` on disk, so a setup without a compile step fails with a not-found error.
+
+### A globally installed `prisma`
+
+Prisma spawns the provider as a shell command. `npx prisma generate` and npm scripts find `prisma-extension-timescaledb` through `node_modules/.bin`; a global `prisma` does not and fails with "command not found". Point the provider at the file instead, and run `prisma generate` from the project root, since the path is resolved from the working directory:
+
+```prisma
+generator timescaledb {
+  provider = "node node_modules/prisma-extension-timescaledb/dist/generator/index.js"
+  output   = "./timescale"
+}
+```
+
+### Keep the database session in UTC
+
+`@prisma/adapter-pg` assumes the session time zone is UTC: it sends a `DateTime` as a zone-less UTC wall clock and rewrites the offset of every `timestamptz` it reads to `+00:00`. Under another session zone Prisma stores shifted instants and shifts them back on read. This package binds its own `Date` values (`range`, `where` filters, `nextStart`) with an explicit `+00` offset, so its windows and schedules are the instants you gave, which then no longer line up with rows Prisma wrote shifted. Check with `SHOW timezone` and pin it:
+
+```sql
+ALTER DATABASE mydb SET timezone TO 'UTC';
+```
 
 ## Adding data
 

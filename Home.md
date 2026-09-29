@@ -30,7 +30,7 @@ Prisma can't model TimescaleDB features in its schema language, and the naive se
 
 ## Requirements
 
-- **Prisma 7** (`prisma` and `@prisma/client` `>=7.0.0`) — relies on the v7 `prisma.config.ts` + `prisma-client` generator model.
+- **Prisma 7** (`prisma` and `@prisma/client` `>=7.0.0`), on **Node 20.19, 22.12 or 24 and newer** (the range Prisma 7 supports) and **TypeScript 5.4 or newer** if you use TypeScript. The generator stops with a clear message under any other Prisma major; the client extension keeps working from a [manual config](Without-the-Generator).
 - **TimescaleDB-capable PostgreSQL** for both your database and the Prisma **shadow database** (see [Setup](Setup)). Locally, the [`timescale/timescaledb`](https://hub.docker.com/r/timescale/timescaledb) image works. Compression needs **TimescaleDB ≥ 2.18**; the [Toolkit hyperfunctions](Aggregates-and-Hyperfunctions) need the `timescaledb_toolkit` extension (the `timescale/timescaledb-ha` image, or Tiger Cloud).
 - A Prisma **driver adapter** at runtime (e.g. `@prisma/adapter-pg`).
 
@@ -54,7 +54,7 @@ generator client {
 
 generator timescaledb {
   provider = "prisma-extension-timescaledb"   // emits reset-safe migrations + a typed registry
-  output   = "./timescale"
+  output   = "./timescale"                     // keep it inside the source tree you compile
 }
 
 datasource db {

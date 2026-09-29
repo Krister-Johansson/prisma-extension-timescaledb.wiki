@@ -16,7 +16,8 @@ view SensorHourly {
 - `source` — the hypertable (or [another cagg](#hierarchical-continuous-aggregates)) the view reads from.
 - `bucket` — the `time_bucket` [interval](Annotation-Reference).
 - `timeColumn` — the source's time column.
-- `refresh` (optional) — `{ startOffset, endOffset, scheduleInterval }` schedules an `add_continuous_aggregate_policy`. Omit it for manual-refresh-only.
+- `refresh` (optional): `{ startOffset, endOffset, scheduleInterval }` schedules an `add_continuous_aggregate_policy`. Omit it for manual-refresh-only. `startOffset` must lie further in the past than `endOffset`, and the window between them must hold at least two buckets; the generator checks both (for fixed-width units) and names the view, where TimescaleDB would fail the whole migration with "policy refresh window too small".
+- `bucket` must be a whole number of months when it is month-based: `"1.5 months"` is one month and fifteen days to Postgres, which `time_bucket` rejects, while `"1.5 years"` is eighteen months and fine. The view may not carry the same name as its source relation.
 - Field annotations: exactly one `@timescale.bucket`, any number of `@timescale.groupBy`, and one or more `@timescale.aggregate(fn, column)` (`avg`/`sum`/`min`/`max`/`count`).
 
 ## Reading a continuous aggregate
@@ -44,7 +45,12 @@ See [`$timescale` management](Management) for adding/removing the refresh policy
 ## Real-time aggregation (`materializedOnly`)
 
 - Omit `materializedOnly` for TimescaleDB's default (materialized-only on 2.18+).
-- Set `materializedOnly: false` for **real-time aggregation** — the view combines materialized data with not-yet-materialized recent rows from the source.
+- Set `materializedOnly: false` for **real-time aggregation**: the view combines materialized data with not-yet-materialized recent rows from the source.
+- Flipping the flag later is an `ALTER MATERIALIZED VIEW` on the live view; the materialized data stays.
+
+## Changing a continuous aggregate later
+
+A change to the view's definition (its bucket, columns or aggregates) is emitted as a drop and recreate in the next objects migration, together with every aggregate built on top of it. The materialized data is discarded and refills on the next refresh, but only from rows the source still holds: when the source hypertable has a [retention policy](Retention-and-Compression), buckets older than its window are gone for good. The generator prints a warning naming the retention interval in that case, and the migration carries the same warning as a comment. A changed refresh policy alone is removed and re-added without touching the view.
 
 ```prisma
 /// @timescale.continuousAggregate(source: "SensorReading", bucket: "1 hour", timeColumn: "time", materializedOnly: false)

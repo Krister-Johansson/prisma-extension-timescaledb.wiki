@@ -19,7 +19,11 @@ model SensorReading {
 
 Insert with the normal Prisma API; query with normal Prisma **or** the typed [timeBucket](timeBucket-Queries) helper. Add [retention](Retention-and-Compression) / [compression](Retention-and-Compression) policies on the same model.
 
-> To change the chunk interval of a **live** hypertable later, use [`$timescale.setChunkInterval`](Management) — re-generating the schema can't change it (`create_hypertable` is a no-op once the table exists).
+## Changing a hypertable later
+
+Change `chunkInterval` or `partitions` in the annotation and run `prisma generate`: the next objects migration re-asserts them on the live hypertable (`set_partitioning_interval`, `set_number_partitions`), so the change lands on the next `migrate deploy` and survives `migrate reset`. [`$timescale.setChunkInterval`](Management) does the same at runtime.
+
+Three changes cannot be applied to a live hypertable, and the generator refuses them with an error instead of writing a migration that does nothing: the time `column`, the `partitionColumn`, and removing a space partition (TimescaleDB has no `remove_dimension`). Declare the new layout on a new model, copy the data across, and drop the old one.
 
 ## Space partitioning
 

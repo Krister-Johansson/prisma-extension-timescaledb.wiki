@@ -25,7 +25,7 @@ await prisma.$timescale.addRetentionPolicy("SensorReading", { dropAfter: "30 day
 await prisma.$timescale.removeRetentionPolicy("SensorReading");
 ```
 
-> **Changing `dropAfter`:** TimescaleDB won't *update* an existing policy whose interval differs — `add_retention_policy(… if_not_exists => TRUE)` keeps the old one and warns. To change the window, `removeRetentionPolicy(...)` first (or change the annotation and reset). This is a TimescaleDB behavior, not a plugin limitation.
+> **Changing `dropAfter`:** TimescaleDB does not update an existing policy whose interval differs (`add_retention_policy(... if_not_exists => TRUE)` keeps the old one and warns), so the generator's next objects migration removes the old policy before re-adding it, and the new window lands on `migrate deploy`. At runtime, call `removeRetentionPolicy(...)` before `addRetentionPolicy(...)`.
 
 ## Data compression (`@timescale.compression`)
 
@@ -67,6 +67,8 @@ await prisma.$timescale.addCompressionPolicy("SensorReading", {
 await prisma.$timescale.removeCompressionPolicy("SensorReading");
 ```
 
-> **Changing `segmentBy` / `orderBy` / `after`:** like retention, TimescaleDB won't *update* an existing policy in place — changed segment/order settings apply only to **future** compressions. To change them, `removeCompressionPolicy(...)` first (or change the annotation and reset). `removeCompressionPolicy` stops the policy but leaves the columnstore enabled — disabling it fails once chunks are compressed.
+> **Changing `segmentBy` / `orderBy` / `after`:** like retention, TimescaleDB does not update an existing policy in place, and changed segment/order settings apply only to **future** compressions. The generator's next objects migration removes the old policy, resets a `segmentBy` or `orderBy` you dropped, and re-adds the policy with the current settings. At runtime, call `removeCompressionPolicy(...)` before `addCompressionPolicy(...)`. `removeCompressionPolicy` stops the policy but leaves the columnstore enabled, since disabling it fails once chunks are compressed.
+>
+> A column cannot be in both `segmentBy` and `orderBy`, and neither list may name a column twice; the generator and `addCompressionPolicy` reject both, which TimescaleDB would otherwise refuse at `ALTER TABLE`.
 
 Compression pairs with [chunk skipping](Hypertables#chunk-skipping) (range stats only exist on compressed chunks) and with on-demand [`compressChunk` / `decompressChunk`](Management).
