@@ -25,6 +25,12 @@ Change `chunkInterval` or `partitions` in the annotation and run `prisma generat
 
 Three changes cannot be applied to a live hypertable, and the generator refuses them with an error instead of writing a migration that does nothing: the time `column`, the `partitionColumn`, and removing a space partition (TimescaleDB has no `remove_dimension`). Declare the new layout on a new model, copy the data across, and drop the old one.
 
+Removing the `@timescale.hypertable` annotation does not lift that rule. The table stays a hypertable, and the generator's state file keeps its time column and partition column for as long as the model is in the schema. An annotation that comes back must declare the same two columns (the chunk interval, the partition count and the policies are free to change). The recorded layout goes when the model leaves the schema, because Prisma drops the table.
+
+Each generated hypertable block also checks the live layout at deploy time. It reads `timescaledb_information.dimensions` and raises when the live time column differs from the declared one, or when the hypertable has a hash dimension on a column other than the declared `partitionColumn`. That covers what the generator cannot see: a lost state file, a state file from before this check existed, a table renamed with `@@map`, or a hypertable created outside this package. The migration fails and the database is unchanged. [Troubleshooting](Troubleshooting) has the recovery steps.
+
+One history stops replaying through `prisma migrate reset` because of this check: a model that was removed and later declared again under the same table name with another layout, while the new table still has the old columns. The objects migrations run after all of Prisma's own, so the first version converts the final table with the old layout and the later version's check raises. To fix it, delete the `99999999999999_timescaledb_objects_v…` folders older than the newest one and keep the state file. Every version re-asserts the full state, so the newest alone rebuilds it, and a database that already applied the deleted versions still runs `prisma migrate deploy`.
+
 ## Space partitioning
 
 Add `partitionColumn` + `partitions` for a hash space dimension (`add_dimension(..., by_hash(column, partitions))`) on top of the time dimension:
