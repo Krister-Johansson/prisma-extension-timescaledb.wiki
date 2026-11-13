@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- **Prisma 7** (`prisma` and `@prisma/client` `>=7.0.0`). This release targets Prisma 7 only; the generator reads the installed `prisma` version and stops with a message naming both versions under any other major (when it can find the installed `prisma` package; otherwise it warns), while the client extension keeps working from a [manual config](Without-the-Generator). Prisma 7 in turn needs **Node 20.19, 22.12 or 24 and newer**, and the package's types need **TypeScript 5.4 or newer**.
+- **Prisma 7** (`prisma` and `@prisma/client` `>=7.0.0 <8`). This release targets Prisma 7 only; the generator reads the installed `prisma` version and stops with a message naming both versions under any other major (when it can find the installed `prisma` package; otherwise it warns). Pin the major when you install, as the commands below do: npm's `latest` tag for `prisma` can point at a Prisma 8 build, and Prisma 8 has no schema generators and no `$extends`, so this package does not run on it. If you keep Prisma 7 beside Prisma 8 through the `@prisma/prisma7` package, run the generator with `npx prisma7 generate`; the generator then checks the version of that package. npm refuses to install this package beside a root `prisma` 8 (`ERESOLVE` on the peer range), so that layout needs `--legacy-peer-deps` or an `overrides` entry. Prisma 7 in turn needs **Node 20.19, 22.12 or 24 and newer**, and the package's types need **TypeScript 5.4 or newer**.
 - The quick start uses the `prisma-client` generator. The runtime imports only `@prisma/client/extension`, so it also loads under the deprecated `prisma-client-js` generator, but only `prisma-client` is tested.
 - **TimescaleDB-capable PostgreSQL** for both your database and the Prisma **shadow database** (see [Shadow database](#shadow-database) below). Locally, the [`timescale/timescaledb`](https://hub.docker.com/r/timescale/timescaledb) image works. [Compression](Retention-and-Compression) additionally needs **TimescaleDB ≥ 2.18** (the columnstore API), and the [Toolkit hyperfunctions](Aggregates-and-Hyperfunctions) need the `timescaledb_toolkit` extension (the `timescale/timescaledb-ha` image, or Tiger Cloud).
 - A Prisma **driver adapter** at runtime (e.g. `@prisma/adapter-pg`).
@@ -11,7 +11,7 @@
 
 ```bash
 npm install prisma-extension-timescaledb
-npm install -D prisma @prisma/client
+npm install -D prisma@7 @prisma/client@7
 npm install @prisma/adapter-pg            # or your preferred driver adapter
 ```
 
